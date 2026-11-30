@@ -12,7 +12,7 @@
   const REFRESH_MS = 5 * 60 * 1000;
   const GOLD = [24, 21, 18];
   const T = {
-    ar: { title: "أسعار الجرام اليوم", karat: "عيار", live: "تحديث مباشر", aging: "تحديث متأخر قليلًا", off: "آخر سعر محلي متاح", est: "", unavail: "أسعار تجار السوق المصري غير متاحة مؤقتًا. ", by: "" },
+    ar: { title: "أسعار الجرام اليوم", karat: "عيار", live: "تحديث مباشر", aging: "تحديث متأخر قليلًا", off: "آخر سعر محلي متاح", est: " ", unavail: "أسعار تجار السوق المصري غير متاحة مؤقتًا. ", by: " " },
     en: { title: "Today's price per gram", karat: "Karat", live: "Live", aging: "Slightly delayed", off: "Last available local price", est: "", unavail: "Egyptian dealer prices are temporarily unavailable. ", by: "" }
   };
   let bar = null, last = null, lastAt = 0;
@@ -99,7 +99,6 @@
         ${warn ? `<span class="price-bar__warn">${warn}</span>` : ""}
       </div>
       <div class="price-bar__items">${GOLD.map(cell).join("")}</div>
-      <div class="price-bar__by">${L.by} <a href="https://getdaleelak.com" target="_blank" rel="noopener">Daleelak</a>${est ? ' · <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">Exchange Rate API</a>' : ""}</div>
     </div>`;
   }
 
