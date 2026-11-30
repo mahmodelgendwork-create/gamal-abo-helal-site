@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>فحص أسعار الذهب</title>
+<style>
+  :root{--bg:#fff;--fg:#1d1d1f;--mut:#6b6b73;--line:#e3e3e8;--card:#f6f6f8;--ok:#1a7f4b;--warn:#b26a00;--bad:#b3261e}
+  @media(prefers-color-scheme:dark){:root{--bg:#17131a;--fg:#f3eef0;--mut:#a79fa8;--line:#3a3340;--card:#221c27;--ok:#5fd08a;--warn:#e0a13c;--bad:#ff8a80}}
+  body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,"Segoe UI",Tahoma,sans-serif}
+  main{max-width:860px;margin:0 auto;padding:20px}
+  h1{font-size:1.35rem;margin:.2em 0}h2{font-size:1.05rem;margin:1.4em 0 .5em}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:10px 0}
+  table{width:100%;border-collapse:collapse}td,th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:start;vertical-align:top}
+  td.n{direction:ltr;text-align:end;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .mut{color:var(--mut);font-size:.9rem}.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}
+  input{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);width:180px;direction:ltr}
+  button{font:inherit;padding:8px 16px;border-radius:8px;border:1px solid var(--line);background:var(--fg);color:var(--bg);cursor:pointer}
+  pre{direction:ltr;text-align:left;background:var(--bg);border:1px solid var(--line);padding:10px;border-radius:8px;overflow:auto;margin:6px 0}
+</style>
+</head>
+<body>
+<main>
+  <h1>فحص أسعار الذهب ومعايرتها</h1>
+  <div class="mut">صفحة داخلية (غير ظاهرة لمحركات البحث). السعر الدولي والسعر المحلي والمصنعية ثلاثة أشياء منفصلة.</div>
+
+  <h2>1) البيانات المصدرية الآن</h2>
+  <div class="card"><table id="inputs"><tr><td>جارٍ التحميل…</td></tr></table></div>
+
+  <h2>2) أسعار الجرام</h2>
+  <div class="card"><table id="grams"></table></div>
+
+  <h2>3) قارن بالسعر المرجعي للمحل</h2>
+  <div class="card">
+    <div>اكتب سعر <b>جرام عيار 21</b> المرجعي الذي <b>يدفعه العميل</b> (الرقم الأعلى: «شراء» في جولد بيليون) كما يظهر <b>الآن</b>:</div>
+    <p><input id="ref" type="number" step="0.01" inputmode="decimal" placeholder="مثال: 5819.16"> <button id="go">احسب الفرق</button></p>
+    <div class="mut">قارن في نفس الدقيقة؛ الذهب يتحرك باستمرار، وأي فرق في التوقيت يظهر كفرق في السعر.</div>
+    <div id="out"></div>
+  </div>
+
+  <h2>4) أحدث الأخطاء والتحذيرات</h2>
+  <div class="card"><pre id="errs">—</pre></div>
+</main>
+
+<script src="js/config.js"></script>
+<script src="js/products.js"></script>
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const nf = (n, d) => (Number.isFinite(n) ? n.toLocaleString("en-US", { minimumFractionDigits: d == null ? 2 : d, maximumFractionDigits: d == null ? 2 : d }) : "—");
+  const ago = (t) => { if (!t) return "—"; const m = Math.round((Date.now() - Date.parse(t)) / 60000); return m < 90 ? m + " دقيقة" : m < 2880 ? Math.round(m / 60) + " ساعة" : Math.round(m / 1440) + " يوم"; };
+  const cairo = (t) => (t ? new Date(t).toLocaleString("ar-EG", { timeZone: "Africa/Cairo", dateStyle: "medium", timeStyle: "short" }) : "—");
+  const iso = (ms) => (Number.isFinite(ms) ? new Date(ms).toISOString() : null);
+  const cls = { fresh: "ok", aging: "warn", unverified: "warn", snapshot: "warn", stale: "bad", none: "bad" };
+  const txt = { fresh: "حديث", aging: "متأخر قليلًا", unverified: "غير مؤكد التوقيت", snapshot: "نسخة محفوظة (احتياطي)", stale: "قديم", none: "لا توجد بيانات" };
+  let D = null;
+
+  async function load() {
+    await window.CATALOG.getPrices();
+    D = window.PRICE_DIAG;
+    const st = D.status || "none";
+    $("inputs").innerHTML =
+      `<tr><td>حالة البيانات</td><td class="n ${cls[st]}">${txt[st] || st}</td></tr>` +
+      `<tr><td>المصدر</td><td class="n">${D.source || "—"}</td></tr>` +
+      `<tr><td>الذهب العالمي XAU (دولار/أونصة)</td><td class="n">${nf(D.xauUsd)}<br><span class="mut">${cairo(iso(D.xauUpdatedAt))} (منذ ${ago(iso(D.xauUpdatedAt))})</span></td></tr>` +
+      `<tr><td>الفضة العالمية XAG (دولار/أونصة)</td><td class="n">${nf(D.xagUsd)}<br><span class="mut">${cairo(iso(D.xagUpdatedAt))}</span></td></tr>` +
+      `<tr><td>سعر الدولار مقابل الجنيه</td><td class="n">${nf(D.usdEgp, 4)}<br><span class="mut">نُشر ${cairo(iso(D.fxUpdatedAt))} · التحديث القادم ${cairo(iso(D.fxNextUpdateAt))} · ${D.fxFrom === "fetched" ? "جُلب الآن" : "من الذاكرة المحفوظة"}</span></td></tr>` +
+      `<tr><td>آخر تحديث ناجح للصفحة</td><td class="n">${cairo(D.lastRefresh)}</td></tr>`;
+    const a = D.adjustments || {};
+    $("grams").innerHTML =
+      `<tr><th></th><th class="n">دولي خام</th><th class="n">النهائي المعروض</th></tr>` +
+      [24, 21, 18].map((k) => `<tr><td>عيار ${k}</td><td class="n">${nf(D.raw && D.raw[k])}</td><td class="n"><b>${nf(D.final && D.final[k])}</b></td></tr>`).join("") +
+      `<tr><td colspan="3" class="mut">التعديل المحلي المفعّل حاليًا: ${a.goldPercent || 0}% + ${a.goldPremiumEgp24 || 0} ج.م (على عيار 24). المصنعية غير مضافة هنا.</td></tr>`;
+    $("errs").textContent = (D.errors && D.errors.length ? D.errors.join("\n") : "لا توجد أخطاء.");
+  }
+
+  $("go").onclick = () => {
+    const ref = parseFloat($("ref").value);
+    const r = window.CATALOG.diagnose(ref);
+    if (!r) { $("out").innerHTML = '<p class="bad">اكتب رقمًا صحيحًا بعد تحميل البيانات.</p>'; return; }
+    const off = r.impliedVsUsedPct;
+    $("out").innerHTML =
+      `<table>
+        <tr><td>عيار 21 الدولي الخام (عندنا)</td><td class="n">${nf(r.raw21)}</td></tr>
+        <tr><td>المرجع المحلي</td><td class="n">${nf(r.ref21)}</td></tr>
+        <tr><td>الفرق</td><td class="n"><b>${nf(r.diffEgp)} ج.م</b> (${nf(r.diffPct)}%)</td></tr>
+        <tr><td>سعر الدولار الضمني لو نُسب الفرق كله للعملة</td><td class="n">${nf(r.impliedUsdEgp, 4)} (${off >= 0 ? "+" : ""}${nf(off)}% عن ${nf(r.usdEgpUsed, 4)})</td></tr>
+      </table>
+      <p class="mut">الدولار الضمني رقم تشخيصي فقط وليس سعر صرف حقيقيًا: لو كان أعلى بكثير من سعر البنوك فالفرق الأرجح علاوة سوق محلية وليس عملة.</p>
+      <p>لتثبيت هذا الفرق في الموقع، ضع <b>أحد</b> السطرين (وليس الاثنين) في <code>js/config.js</code>:</p>
+      <pre>goldPriceAdjustPercent: ${r.suggestedGoldPriceAdjustPercent.toFixed(2)},   // نسبة مئوية على كل العيارات</pre>
+      <pre>goldPremiumEgp: ${r.suggestedGoldPremiumEgp24.toFixed(0)},   // أو مبلغ ثابت لجرام عيار 24</pre>
+      <p class="mut">النسبة تتبع حركة السعر تلقائيًا. أعد القياس في أيام مختلفة وإذا ظل الفرق متقاربًا بالنسبة فاستخدم النسبة، وإذا ظل متقاربًا بالجنيه فاستخدم المبلغ الثابت.</p>`;
+  };
+
+  load().catch((e) => { $("inputs").innerHTML = '<tr><td class="bad">تعذر تحميل الأسعار: ' + e.message + "</td></tr>"; });
+})();
+</script>
+</body>
+</html>
