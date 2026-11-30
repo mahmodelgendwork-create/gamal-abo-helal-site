@@ -17,10 +17,10 @@ window.SITE_CONFIG = {
   // Same for silver, by purity: e.g. { 925: 95 }. Leave as {} for the automatic price.
   silverPriceOverride: {},
 
-  // LOCAL-MARKET ADJUSTMENT (separate from the international price and from workmanship). All default to 0 = pure international price.
-  // Do NOT guess these: open price-check.html, type the shop's verified 21k reference price (the price a customer pays) and copy the suggested value.
-  //   goldPriceAdjustPercent: 3.2  -> +3.2% on every gold karat        silverPriceAdjustPercent: same idea for silver
-  //   goldPremiumEgp: 0            -> flat EGP per gram of 24k (21k gets 21/24 of it) - use EITHER percent OR flat, not both.
+  // PRICES: the site shows the Egyptian LOCAL-MARKET price (dealers' customer-pays prices, via Daleelak). Nothing is added to it.
+  // Optional: use ONE dealer's price instead of the median of dealers, e.g. "iSagha", "BTC", "eDahab", "Goldady" (leave "" for the median).
+  localGoldSeller: "",
+  // The three settings below affect ONLY an international ESTIMATE shown when no local price is available. Keep them at 0.
   goldPriceAdjustPercent: 0,
   goldPremiumEgp: 0,
   silverPriceAdjustPercent: 0,

@@ -24,6 +24,19 @@ const out = {
   prices: { 24: r4(g24), 21: r4(g24 * 21 / 24), 18: r4(g24 * 18 / 24) },
   silver: { 999: r4(s100 * 0.999), 925: r4(s100 * 0.925), 800: r4(s100 * 0.8) }
 };
+// Egyptian LOCAL-market prices (Daleelak, free, commercial use with attribution). Stored as a trimmed copy of the feed so the
+// website parses it with the exact same validation as the live feed. Never required: if Daleelak is down the file still gets the international part.
+try {
+  const r = await fetch("https://getdaleelak.com/api/v1/feed.json?category=metals", { headers: { "X-Contact": process.env.DALEELAK_CONTACT || "github-actions: gamal-abo-helal-site" } });
+  if (!r.ok) throw new Error("Daleelak HTTP " + r.status);
+  const f = await r.json();
+  const keep = new Set(["GOLD24K-EGP", "GOLD21K-EGP", "GOLD18K-EGP", "SILVER999-EGP"]);
+  out.localFeed = {
+    generatedAt: f.generatedAt || new Date().toISOString(),
+    assets: (f.assets || []).filter((a) => keep.has(a.id)).map((a) => ({ id: a.id, market: a.market, observedAt: a.observedAt, asOf: a.asOf, freshness: a.freshness, sellers: a.sellers, directions: a.directions, global: a.global }))
+  };
+  if (out.localFeed.assets.length < 4) throw new Error("Daleelak feed is missing metals assets");
+} catch (e) { console.warn("Local feed not written:", e.message); }
 mkdirSync("data", { recursive: true });
 writeFileSync("data/gold.json", JSON.stringify(out, null, 2) + "\n");
 console.log(out);

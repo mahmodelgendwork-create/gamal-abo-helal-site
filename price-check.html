@@ -25,21 +25,25 @@
   <h1>فحص أسعار الذهب ومعايرتها</h1>
   <div class="mut">صفحة داخلية (غير ظاهرة لمحركات البحث). السعر الدولي والسعر المحلي والمصنعية ثلاثة أشياء منفصلة.</div>
 
-  <h2>1) البيانات المصدرية الآن</h2>
-  <div class="card"><table id="inputs"><tr><td>جارٍ التحميل…</td></tr></table></div>
+  <h2>1) السعر المعروض الآن (سعر السوق المصري)</h2>
+  <div class="card"><table id="main"><tr><td>جارٍ التحميل…</td></tr></table></div>
 
-  <h2>2) أسعار الجرام</h2>
-  <div class="card"><table id="grams"></table></div>
+  <h2>2) السوق المحلي مقابل القيمة الدولية النظرية (تُقاس ولا تُضاف)</h2>
+  <div class="card"><table id="cmp"></table>
+  <div class="mut">الفرق يتغير كل يوم، لذلك لا يوجد رقم ثابت يصلح. الموقع يعرض سعر التجار المحلي مباشرة ويقيس الفرق فقط للمراقبة.</div></div>
 
-  <h2>3) قارن بالسعر المرجعي للمحل</h2>
+  <h2>3) عروض التجار (عيار 21، سعر بيع للعميل)</h2>
+  <div class="card"><table id="quotes"></table></div>
+
+  <h2>4) قارن بسعر مرجعي آخر في نفس اللحظة</h2>
   <div class="card">
-    <div>اكتب سعر <b>جرام عيار 21</b> المرجعي الذي <b>يدفعه العميل</b> (الرقم الأعلى: «شراء» في جولد بيليون) كما يظهر <b>الآن</b>:</div>
-    <p><input id="ref" type="number" step="0.01" inputmode="decimal" placeholder="مثال: 5819.16"> <button id="go">احسب الفرق</button></p>
-    <div class="mut">قارن في نفس الدقيقة؛ الذهب يتحرك باستمرار، وأي فرق في التوقيت يظهر كفرق في السعر.</div>
+    <div>اكتب سعر <b>جرام عيار 21</b> الذي <b>يدفعه العميل</b> من مصدر آخر (مثل جولد بيليون أو iSagha) كما يظهر <b>الآن</b>:</div>
+    <p><input id="ref" type="number" step="0.01" inputmode="decimal" placeholder="مثال: 5805"> <button id="go">قارن</button></p>
+    <div class="mut">نفس العيار، نفس الاتجاه (بيع للعميل)، نفس الدقيقة، بدون مصنعية.</div>
     <div id="out"></div>
   </div>
 
-  <h2>4) أحدث الأخطاء والتحذيرات</h2>
+  <h2>5) أحدث الأخطاء والتحذيرات</h2>
   <div class="card"><pre id="errs">—</pre></div>
 </main>
 
@@ -49,52 +53,50 @@
 (function () {
   const $ = (id) => document.getElementById(id);
   const nf = (n, d) => (Number.isFinite(n) ? n.toLocaleString("en-US", { minimumFractionDigits: d == null ? 2 : d, maximumFractionDigits: d == null ? 2 : d }) : "—");
-  const ago = (t) => { if (!t) return "—"; const m = Math.round((Date.now() - Date.parse(t)) / 60000); return m < 90 ? m + " دقيقة" : m < 2880 ? Math.round(m / 60) + " ساعة" : Math.round(m / 1440) + " يوم"; };
   const cairo = (t) => (t ? new Date(t).toLocaleString("ar-EG", { timeZone: "Africa/Cairo", dateStyle: "medium", timeStyle: "short" }) : "—");
-  const iso = (ms) => (Number.isFinite(ms) ? new Date(ms).toISOString() : null);
-  const cls = { fresh: "ok", aging: "warn", unverified: "warn", snapshot: "warn", stale: "bad", none: "bad" };
-  const txt = { fresh: "حديث", aging: "متأخر قليلًا", unverified: "غير مؤكد التوقيت", snapshot: "نسخة محفوظة (احتياطي)", stale: "قديم", none: "لا توجد بيانات" };
-  let D = null;
+  const ago = (t) => { if (!t) return "—"; const m = Math.round((Date.now() - new Date(t).getTime()) / 60000); return m < 90 ? m + " دقيقة" : m < 2880 ? Math.round(m / 60) + " ساعة" : Math.round(m / 1440) + " يوم"; };
+  const cls = { fresh: "ok", aging: "warn", snapshot: "warn", unverified: "warn", estimate: "bad", stale: "bad", none: "bad", manual: "warn" };
+  const txt = { fresh: "حديث", aging: "متأخر قليلًا", snapshot: "من النسخة المحفوظة", unverified: "غير مؤكد", estimate: "تقدير", stale: "قديم", none: "لا توجد بيانات", manual: "يدوي" };
+  const kind = { local: "سوق محلي فعلي", derived: "مشتق من سعر محلي", estimate: "تقدير دولي (ليس سعر السوق)", override: "تعديل يدوي" };
 
   async function load() {
-    await window.CATALOG.getPrices();
-    D = window.PRICE_DIAG;
-    const st = D.status || "none";
-    $("inputs").innerHTML =
-      `<tr><td>حالة البيانات</td><td class="n ${cls[st]}">${txt[st] || st}</td></tr>` +
-      `<tr><td>المصدر</td><td class="n">${D.source || "—"}</td></tr>` +
-      `<tr><td>الذهب العالمي XAU (دولار/أونصة)</td><td class="n">${nf(D.xauUsd)}<br><span class="mut">${cairo(iso(D.xauUpdatedAt))} (منذ ${ago(iso(D.xauUpdatedAt))})</span></td></tr>` +
-      `<tr><td>الفضة العالمية XAG (دولار/أونصة)</td><td class="n">${nf(D.xagUsd)}<br><span class="mut">${cairo(iso(D.xagUpdatedAt))}</span></td></tr>` +
-      `<tr><td>سعر الدولار مقابل الجنيه</td><td class="n">${nf(D.usdEgp, 4)}<br><span class="mut">نُشر ${cairo(iso(D.fxUpdatedAt))} · التحديث القادم ${cairo(iso(D.fxNextUpdateAt))} · ${D.fxFrom === "fetched" ? "جُلب الآن" : "من الذاكرة المحفوظة"}</span></td></tr>` +
-      `<tr><td>آخر تحديث ناجح للصفحة</td><td class="n">${cairo(D.lastRefresh)}</td></tr>`;
-    const a = D.adjustments || {};
-    $("grams").innerHTML =
-      `<tr><th></th><th class="n">دولي خام</th><th class="n">النهائي المعروض</th></tr>` +
-      [24, 21, 18].map((k) => `<tr><td>عيار ${k}</td><td class="n">${nf(D.raw && D.raw[k])}</td><td class="n"><b>${nf(D.final && D.final[k])}</b></td></tr>`).join("") +
-      `<tr><td colspan="3" class="mut">التعديل المحلي المفعّل حاليًا: ${a.goldPercent || 0}% + ${a.goldPremiumEgp24 || 0} ج.م (على عيار 24). المصنعية غير مضافة هنا.</td></tr>`;
-    $("errs").textContent = (D.errors && D.errors.length ? D.errors.join("\n") : "لا توجد أخطاء.");
+    const P = await window.CATALOG.getPrices(), D = window.PRICE_DIAG, m = P.meta, st = m.status;
+    const rows = [24, 21, 18].map((k) => ["ذهب عيار " + k, P.gold[k], P.provenance.gold[k]]).concat([999, 925, 800].map((k) => ["فضة " + k, P.silver[k], P.provenance.silver[k]]));
+    $("main").innerHTML =
+      `<tr><td>نوع السعر</td><td class="${m.isEstimate ? "bad" : "ok"}"><b>${m.isEstimate ? "تقدير دولي — ليس سعر السوق المحلي" : "سعر السوق المصري الفعلي (بيع للعميل)"}</b></td></tr>` +
+      `<tr><td>المصدر</td><td>${m.source || "—"}</td></tr>` +
+      `<tr><td>وقت السعر</td><td>${cairo(m.updated)} (منذ ${ago(m.updated)}) · <span class="${cls[st]}">${txt[st] || st}</span></td></tr>` +
+      `<tr><th>العيار</th><th class="n">جنيه/جرام</th><th>النوع · الحالة</th></tr>` +
+      rows.map((r) => `<tr><td>${r[0]}</td><td class="n"><b>${nf(r[1])}</b></td><td class="mut">${r[2] ? (kind[r[2].kind] || r[2].kind) + " · " + (txt[r[2].status] || r[2].status) : "—"}</td></tr>`).join("") +
+      `<tr><td colspan="3" class="mut">لا تتضمن المصنعية. اتجاه السعر: ${m.direction || "—"}.</td></tr>`;
+
+    const cmp = D.comparison || {}, g = D.daleelakGlobalCheck || {};
+    $("cmp").innerHTML = D.international
+      ? `<tr><th>العيار</th><th class="n">محلي (بيع للعميل)</th><th class="n">دولي نظري</th><th class="n">الفرق</th></tr>` +
+        [24, 21, 18].map((k) => cmp[k] ? `<tr><td>${k}</td><td class="n">${nf(cmp[k].local)}</td><td class="n">${nf(cmp[k].international)}</td><td class="n">${nf(cmp[k].diffEgp)} (${nf(cmp[k].diffPct)}%)</td></tr>` : "").join("") +
+        (g[21] ? `<tr><td colspan="4" class="mut">مراجعة: القيمة الدولية عند Daleelak لعيار 21 = ${nf(g[21].daleelak)} مقابل حسابنا ${nf(g[21].ours)} (${nf(g[21].diffPct)}%).</td></tr>` : "")
+      : `<tr><td class="warn">الحساب الدولي غير متاح الآن.</td></tr>`;
+
+    const L = D.local, q = L && L.quotes && L.quotes[21];
+    $("quotes").innerHTML = q
+      ? `<tr><th>التاجر</th><th class="n">يبيع للعميل (سعر الشراء من التاجر)</th><th class="n">يشتري من العميل</th></tr>` +
+        q.map((x) => `<tr><td>${x.seller}</td><td class="n">${nf(x.ask)}</td><td class="n">${nf(x.bid)}</td></tr>`).join("") +
+        `<tr><td colspan="3" class="mut">المعتمد: ${L.seller} = ${nf(L.ask[21])} · تباين التجار ${nf(L.spreadPct)}%${L.conflicts && L.conflicts.length ? '<br><span class="warn">تنبيه: ' + L.conflicts.join(" | ") + "</span>" : ""}</td></tr>`
+      : `<tr><td class="warn">لا توجد عروض تجار حاليًا (${L ? L.from : "غير متاحة"}).</td></tr>`;
+    $("errs").textContent = D.errors && D.errors.length ? D.errors.join("\n") : "لا توجد أخطاء.";
   }
 
-  $("go").onclick = () => {
-    const ref = parseFloat($("ref").value);
-    const r = window.CATALOG.diagnose(ref);
-    if (!r) { $("out").innerHTML = '<p class="bad">اكتب رقمًا صحيحًا بعد تحميل البيانات.</p>'; return; }
-    const off = r.impliedVsUsedPct;
-    $("out").innerHTML =
-      `<table>
-        <tr><td>عيار 21 الدولي الخام (عندنا)</td><td class="n">${nf(r.raw21)}</td></tr>
-        <tr><td>المرجع المحلي</td><td class="n">${nf(r.ref21)}</td></tr>
-        <tr><td>الفرق</td><td class="n"><b>${nf(r.diffEgp)} ج.م</b> (${nf(r.diffPct)}%)</td></tr>
-        <tr><td>سعر الدولار الضمني لو نُسب الفرق كله للعملة</td><td class="n">${nf(r.impliedUsdEgp, 4)} (${off >= 0 ? "+" : ""}${nf(off)}% عن ${nf(r.usdEgpUsed, 4)})</td></tr>
-      </table>
-      <p class="mut">الدولار الضمني رقم تشخيصي فقط وليس سعر صرف حقيقيًا: لو كان أعلى بكثير من سعر البنوك فالفرق الأرجح علاوة سوق محلية وليس عملة.</p>
-      <p>لتثبيت هذا الفرق في الموقع، ضع <b>أحد</b> السطرين (وليس الاثنين) في <code>js/config.js</code>:</p>
-      <pre>goldPriceAdjustPercent: ${r.suggestedGoldPriceAdjustPercent.toFixed(2)},   // نسبة مئوية على كل العيارات</pre>
-      <pre>goldPremiumEgp: ${r.suggestedGoldPremiumEgp24.toFixed(0)},   // أو مبلغ ثابت لجرام عيار 24</pre>
-      <p class="mut">النسبة تتبع حركة السعر تلقائيًا. أعد القياس في أيام مختلفة وإذا ظل الفرق متقاربًا بالنسبة فاستخدم النسبة، وإذا ظل متقاربًا بالجنيه فاستخدم المبلغ الثابت.</p>`;
+  $("go").onclick = async () => {
+    const ref = parseFloat($("ref").value), D = window.PRICE_DIAG, P = await window.CATALOG.getPrices();
+    if (!(ref > 0)) { $("out").innerHTML = '<p class="bad">اكتب رقمًا صحيحًا.</p>'; return; }
+    const loc = P.provenance.gold[21] && P.provenance.gold[21].kind === "local" ? P.gold[21] : null, i = window.CATALOG.diagnose(ref);
+    $("out").innerHTML = "<table>" +
+      (loc ? `<tr><td>سعر موقعنا (سوق محلي)</td><td class="n">${nf(loc)}</td></tr><tr><td>المرجع</td><td class="n">${nf(ref)}</td></tr><tr><td>الفرق</td><td class="n"><b>${nf(ref - loc)} ج.م</b> (${nf((ref / loc - 1) * 100)}%)</td></tr>` : `<tr><td class="bad" colspan="2">موقعنا يعرض تقديرًا دوليًا الآن، لا توجد مقارنة محلية.</td></tr>`) +
+      (i ? `<tr><td>القيمة الدولية الخام</td><td class="n">${nf(i.raw21)}</td></tr><tr><td>الدولار الضمني لو نُسب كل الفرق للعملة</td><td class="n">${nf(i.impliedUsdEgp, 4)} (${nf(i.impliedVsUsedPct)}% عن ${nf(i.usdEgpUsed, 4)})</td></tr>` : "") +
+      "</table><p class='mut'>الفرق بين المصادر المحلية الجيدة عادة صغير (أقل من 1%). فرق أكبر يعني اختلاف التوقيت أو الاتجاه أو العيار.</p>";
   };
 
-  load().catch((e) => { $("inputs").innerHTML = '<tr><td class="bad">تعذر تحميل الأسعار: ' + e.message + "</td></tr>"; });
+  load().catch((e) => { $("main").innerHTML = '<tr><td class="bad">تعذر تحميل الأسعار: ' + e.message + "</td></tr>"; });
 })();
 </script>
 </body>
