@@ -10,8 +10,6 @@
   const REFRESH_MS = 5 * 60 * 1000;
   const GOLD = [24, 21, 18], SILVER = [999, 925, 800];
   const T = {
-    ar: { title: "أسعار الجرام اليوم", gold: (k) => "ذهب عيار " + k, silver: (k) => "فضة " + k, live: "تحديث مباشر", aging: "تحديث متأخر قليلًا", at: "وقت السعر", off: "آخر سعر محلي متاح", local: "سعر السوق المصري (بيع للعميل)", est: "تقدير من السعر العالمي — وليس سعر السوق المحلي", unavail: "أسعار تجار السوق المصري غير متاحة مؤقتًا. ", by: "الأسعار من", note: "الأسعار استرشادية وقت الطلب، ويؤكد المحل السعر النهائي قبل التسليم." },
-    en: { title: "Today's price per gram", gold: (k) => "Gold " + k + "K", silver: (k) => "Silver " + k, live: "Live", aging: "Slightly delayed", at: "Price time", off: "Last available local price", local: "Egyptian market price (customer pays)", est: "Estimate from the international price — NOT the local market price", unavail: "Egyptian dealer prices are temporarily unavailable. ", by: "Prices by", note: "Prices are indicative; the shop confirms the final price before delivery." }
   };
   let bar = null, last = null, lastAt = 0;
 
