@@ -12,8 +12,8 @@
   const REFRESH_MS = 5 * 60 * 1000;
   const GOLD = [24, 21, 18];
   const T = {
-    ar: { title: "أسعار الجرام اليوم", karat: "عيار", live: "تحديث مباشر", aging: "تحديث متأخر قليلًا", off: "آخر سعر محلي متاح", est: "تقدير من السعر العالمي — وليس سعر السوق المحلي", unavail: "أسعار تجار السوق المصري غير متاحة مؤقتًا. ", by: "الأسعار من" },
-    en: { title: "Today's price per gram", karat: "Karat", live: "Live", aging: "Slightly delayed", off: "Last available local price", est: "Estimate from the international price — NOT the local market price", unavail: "Egyptian dealer prices are temporarily unavailable. ", by: "Prices by" }
+    ar: { title: "أسعار الجرام اليوم", karat: "عيار", live: "تحديث مباشر", aging: "تحديث متأخر قليلًا", off: "آخر سعر محلي متاح", est: "", unavail: "أسعار تجار السوق المصري غير متاحة مؤقتًا. ", by: "" },
+    en: { title: "Today's price per gram", karat: "Karat", live: "Live", aging: "Slightly delayed", off: "Last available local price", est: "", unavail: "Egyptian dealer prices are temporarily unavailable. ", by: "" }
   };
   let bar = null, last = null, lastAt = 0;
 
