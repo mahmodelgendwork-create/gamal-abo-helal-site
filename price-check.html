@@ -32,6 +32,10 @@
   <div class="card"><table id="cmp"></table>
   <div class="mut">الفرق يتغير كل يوم، لذلك لا يوجد رقم ثابت يصلح. الموقع يعرض سعر التجار المحلي مباشرة ويقيس الفرق فقط للمراقبة.</div></div>
 
+  <h2>2.5) لوحة التشخيص: الدولار الضمني (دولار الصاغة) والمتوسط</h2>
+  <div class="card"><table id="diag"></table>
+  <div class="mut">دولار الصاغة = سعر عيار 24 المحلي × 31.1034768 ÷ سعر الأونصة. رقم تشخيصي فقط ولا يُستخدم لبناء السعر المعروض.</div></div>
+
   <h2>3) عروض التجار (عيار 21، سعر بيع للعميل)</h2>
   <div class="card"><table id="quotes"></table></div>
 
@@ -76,6 +80,18 @@
         [24, 21, 18].map((k) => cmp[k] ? `<tr><td>${k}</td><td class="n">${nf(cmp[k].local)}</td><td class="n">${nf(cmp[k].international)}</td><td class="n">${nf(cmp[k].diffEgp)} (${nf(cmp[k].diffPct)}%)</td></tr>` : "").join("") +
         (g[21] ? `<tr><td colspan="4" class="mut">مراجعة: القيمة الدولية عند Daleelak لعيار 21 = ${nf(g[21].daleelak)} مقابل حسابنا ${nf(g[21].ours)} (${nf(g[21].diffPct)}%).</td></tr>` : "")
       : `<tr><td class="warn">الحساب الدولي غير متاح الآن.</td></tr>`;
+
+    const G = D.goldsmithDollar, dl = D.dealer, pv = D.providers || {}, c24 = cmp[24];
+    $("diag").innerHTML =
+      `<tr><td>الثقة في البيانات</td><td class="n"><b>${D.confidence || "—"}</b></td></tr>` +
+      `<tr><td>الذهب العالمي XAU (دولار/أونصة) · وقته</td><td class="n">${nf(D.xauUsd)} · ${cairo(D.xauUpdatedAt)}</td></tr>` +
+      `<tr><td>الدولار العام (البنوك) · وقته</td><td class="n">${nf(D.usdEgp, 4)} · ${cairo(D.fxUpdatedAt)}</td></tr>` +
+      (dl ? [24, 21, 18].map((k) => `<tr><td>عيار ${k}: تاجر يبيع للعميل · يشتري من العميل · المتوسط</td><td class="n">${nf(dl.sell[k])} · ${nf(dl.buy[k])} · ${nf(dl.mid && dl.mid[k])}</td></tr>`).join("") : `<tr><td class="warn" colspan="2">لا توجد أسعار تجار</td></tr>`) +
+      (G ? `<tr><td>دولار الصاغة الضمني (من سعر البيع)</td><td class="n"><b>${nf(G.value, 4)}</b> (${nf(G.vsGeneralPct)}% عن الدولار العام) · من المتوسط ${nf(G.fromMid, 4)}</td></tr>` +
+           `<tr><td>تزامن الوقتين (الذهب المحلي ↔ الأونصة)</td><td class="n ${G.synchronized ? "ok" : "warn"}">${G.skewMinutes === null ? "غير معروف" : nf(G.skewMinutes, 0) + " دقيقة"} ${G.synchronized ? "✓" : "— غير متزامن، لا تعتمد الرقم"}</td></tr>` : "") +
+      (c24 ? `<tr><td>عيار 24: دولي نظري · فرق السوق المحلي</td><td class="n">${nf(c24.international)} · ${nf(c24.diffEgp)} ج.م (${nf(c24.diffPct)}%)</td></tr>` : "") +
+      `<tr><td>المزوّدون</td><td class="n">${pv.local ? pv.local.name + " (" + (pv.local.sellers || []).join("، ") + ") · " + cairo(pv.local.observedAt) : "—"}<br>${pv.international ? pv.international.name : "—"} · ${pv.fx ? pv.fx.name : "—"}</td></tr>` +
+      `<tr><td>آخر تحديث ناجح</td><td class="n">${cairo(D.lastRefresh)}</td></tr>`;
 
     const L = D.local, q = L && L.quotes && L.quotes[21];
     $("quotes").innerHTML = q
